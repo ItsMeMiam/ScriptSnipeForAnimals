@@ -1,1 +1,1667 @@
+-- ══════════════════════════════════════════════════════════════════════
+--  MiamHub · Panda Auth gate (PUSL-V4) + Main Script
+--  Service: miamhubkey
+-- ══════════════════════════════════════════════════════════════════════
 
+-- ── PANDA AUTH GATE ─────────────────────────────────────────────────
+local PandaAuth = {}
+PandaAuth.config = {
+    serviceId  = "miamhubkey",
+    cacheFile  = "miamhub_panda_key.txt",
+    title      = "MiamHub",
+    tagline    = "Snipe For Animals",
+    discord    = "https://discord.gg/rStMuCcuUX",
+}
+
+local Players      = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInput    = game:GetService("UserInputService")
+local LocalPlayer  = Players.LocalPlayer
+
+local ok, PUSL = pcall(function()
+    return loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))()
+end)
+
+if not ok or not PUSL or type(PUSL.configure) ~= "function" then
+    warn("[Panda] Library failed to initialize.")
+    return
+end
+
+PUSL.configure({ serviceId = PandaAuth.config.serviceId })
+
+local function loadCache()
+    if type(isfile) ~= "function" or type(readfile) ~= "function" then return nil end
+    local okc, data = pcall(function()
+        if not isfile(PandaAuth.config.cacheFile) then return nil end
+        local raw = readfile(PandaAuth.config.cacheFile)
+        return raw and raw:gsub("%s+", "") ~= "" and raw:gsub("%s+", "") or nil
+    end)
+    return okc and data or nil
+end
+
+local function saveCache(key)
+    if type(writefile) ~= "function" then return end
+    pcall(writefile, PandaAuth.config.cacheFile, key)
+end
+
+local function clearCache()
+    if type(delfile) ~= "function" or type(isfile) ~= "function" then return end
+    pcall(function()
+        if isfile(PandaAuth.config.cacheFile) then delfile(PandaAuth.config.cacheFile) end
+    end)
+end
+
+local function round(obj, r)
+    local c = Instance.new("UICorner", obj)
+    c.CornerRadius = UDim.new(0, r)
+    return c
+end
+
+local function buildPrompt(reason)
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "MiamHub_PandaKey"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 2147483647
+    gui.IgnoreGuiInset = true
+    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    local dim = Instance.new("Frame", gui)
+    dim.Size = UDim2.fromScale(1, 1)
+    dim.BackgroundColor3 = Color3.fromRGB(6, 8, 11)
+    dim.BackgroundTransparency = 0.25
+    dim.BorderSizePixel = 0
+
+    local card = Instance.new("Frame", gui)
+    card.AnchorPoint = Vector2.new(0.5, 0.5)
+    card.Position = UDim2.fromScale(0.5, 0.5)
+    card.Size = UDim2.fromOffset(460, 400)
+    card.BackgroundColor3 = Color3.fromRGB(17, 21, 29)
+    card.BorderSizePixel = 0
+    round(card, 20)
+
+    local stroke = Instance.new("UIStroke", card)
+    stroke.Color = Color3.fromRGB(104, 238, 184)
+    stroke.Thickness = 1.5
+    stroke.Transparency = 0.35
+
+    local grad = Instance.new("UIGradient", card)
+    grad.Color = ColorSequence.new(Color3.fromRGB(28, 36, 48), Color3.fromRGB(12, 15, 20))
+    grad.Rotation = 25
+
+    local title = Instance.new("TextLabel", card)
+    title.BackgroundTransparency = 1
+    title.Position = UDim2.fromOffset(28, 22)
+    title.Size = UDim2.new(1, -56, 0, 30)
+    title.Font = Enum.Font.GothamBold
+    title.Text = PandaAuth.config.title
+    title.TextSize = 22
+    title.TextColor3 = Color3.fromRGB(245, 248, 255)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local tag = Instance.new("TextLabel", card)
+    tag.BackgroundTransparency = 1
+    tag.Position = UDim2.fromOffset(28, 50)
+    tag.Size = UDim2.new(1, -56, 0, 18)
+    tag.Font = Enum.Font.Gotham
+    tag.Text = PandaAuth.config.tagline .. "  ·  Key System · 24h rotation"
+    tag.TextSize = 13
+    tag.TextColor3 = Color3.fromRGB(140, 153, 173)
+    tag.TextXAlignment = Enum.TextXAlignment.Left
+
+    local inputBg = Instance.new("Frame", card)
+    inputBg.Position = UDim2.fromOffset(28, 90)
+    inputBg.Size = UDim2.new(1, -56, 0, 46)
+    inputBg.BackgroundColor3 = Color3.fromRGB(11, 14, 19)
+    inputBg.BorderSizePixel = 0
+    round(inputBg, 10)
+
+    local input = Instance.new("TextBox", inputBg)
+    input.BackgroundTransparency = 1
+    input.Position = UDim2.fromOffset(14, 0)
+    input.Size = UDim2.new(1, -28, 1, 0)
+    input.Font = Enum.Font.Code
+    input.PlaceholderText = "Paste your key…"
+    input.PlaceholderColor3 = Color3.fromRGB(90, 100, 116)
+    input.Text = ""
+    input.TextSize = 14
+    input.TextColor3 = Color3.fromRGB(230, 236, 245)
+    input.TextXAlignment = Enum.TextXAlignment.Left
+    input.ClearTextOnFocus = false
+
+    local submit = Instance.new("TextButton", card)
+    submit.Position = UDim2.fromOffset(28, 148)
+    submit.Size = UDim2.new(1, -56, 0, 46)
+    submit.BackgroundColor3 = Color3.fromRGB(104, 238, 184)
+    submit.Text = "AUTHENTICATE"
+    submit.Font = Enum.Font.GothamBold
+    submit.TextSize = 14
+    submit.TextColor3 = Color3.fromRGB(10, 14, 18)
+    submit.BorderSizePixel = 0
+    round(submit, 10)
+
+    local status = Instance.new("TextLabel", card)
+    status.BackgroundTransparency = 1
+    status.Position = UDim2.fromOffset(28, 202)
+    status.Size = UDim2.new(1, -56, 0, 36)
+    status.Font = Enum.Font.Gotham
+    status.Text = reason or ""
+    status.TextSize = 12
+    status.TextColor3 = Color3.fromRGB(255, 107, 107)
+    status.TextXAlignment = Enum.TextXAlignment.Left
+    status.TextWrapped = true
+
+    local getKey = Instance.new("TextButton", card)
+    getKey.Position = UDim2.fromOffset(28, 246)
+    getKey.Size = UDim2.new(1, -56, 0, 44)
+    getKey.BackgroundColor3 = Color3.fromRGB(104, 238, 184)
+    getKey.Text = "GET KEY  →  open link gate"
+    getKey.Font = Enum.Font.GothamBold
+    getKey.TextSize = 13
+    getKey.TextColor3 = Color3.fromRGB(10, 14, 18)
+    getKey.BorderSizePixel = 0
+    round(getKey, 10)
+    getKey.MouseButton1Click:Connect(function()
+        local url = (type(PUSL.getKeyUrl) == "function" and PUSL.getKeyUrl()) or ""
+        if url == "" then
+            status.TextColor3 = Color3.fromRGB(255, 107, 107)
+            status.Text = "No key URL configured. Check your Panda service."
+            return
+        end
+        if setclipboard then pcall(setclipboard, url) end
+        pcall(function()
+            game:GetService("GuiService"):OpenBrowserWindowAsync(url)
+        end)
+        status.TextColor3 = Color3.fromRGB(140, 153, 173)
+        status.Text = "Link opened & copied. Complete it, paste the key above."
+    end)
+
+    local discord = Instance.new("TextButton", card)
+    discord.Position = UDim2.fromOffset(28, 298)
+    discord.Size = UDim2.new(1, -56, 0, 38)
+    discord.BackgroundColor3 = Color3.fromRGB(24, 30, 40)
+    discord.Text = "Discord  →  " .. PandaAuth.config.discord
+    discord.Font = Enum.Font.GothamMedium
+    discord.TextSize = 12
+    discord.TextColor3 = Color3.fromRGB(200, 210, 225)
+    discord.BorderSizePixel = 0
+    round(discord, 10)
+    discord.MouseButton1Click:Connect(function()
+        if setclipboard then pcall(setclipboard, PandaAuth.config.discord) end
+        pcall(function()
+            game:GetService("GuiService"):OpenBrowserWindowAsync(PandaAuth.config.discord)
+        end)
+    end)
+
+    do
+        local dragging, startPos, startInput
+        card.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1
+               or i.UserInputType == Enum.UserInputType.Touch then
+                dragging, startPos, startInput = true, i.Position, card.Position
+            end
+        end)
+        UserInput.InputChanged:Connect(function(i)
+            if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement
+                             or i.UserInputType == Enum.UserInputType.Touch) then
+                local d = i.Position - startInput
+                card.Position = UDim2.new(
+                    startPos.X.Scale, startPos.X.Offset + d.X,
+                    startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            end
+        end)
+        UserInput.InputEnded:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1
+               or i.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
+            end
+        end)
+    end
+
+    return gui, card, input, submit, status
+end
+
+local function validateKey(key)
+    local okv, res = pcall(PUSL.validate, key)
+    if not okv then return { success = false, error = tostring(res) } end
+    if type(res) ~= "table" then return { success = false, error = "bad_response" } end
+    return res
+end
+
+function PandaAuth.waitForKey(initialReason)
+    local cached = loadCache()
+    if cached then
+        local res = validateKey(cached)
+        if res.success then
+            return true, res
+        end
+        clearCache()
+        local e = tostring(res.error or ""):lower()
+        if e:find("expired") then
+            initialReason = "Key expired (24h rotation). Get a fresh one."
+        elseif e:find("hwid") or e:find("device") then
+            initialReason = "Key bound to another device. Get a fresh one."
+        end
+    end
+
+    local gui, card, input, submit, status = buildPrompt(initialReason)
+    local resolved, result = false, nil
+
+    local function attempt()
+        local key = input.Text:gsub("^%s+", ""):gsub("%s+$", "")
+        if key == "" then
+            status.TextColor3 = Color3.fromRGB(255, 107, 107)
+            status.Text = "Paste a key first."
+            return
+        end
+
+        submit.Text = "CHECKING…"
+        submit.BackgroundColor3 = Color3.fromRGB(80, 100, 130)
+
+        local res = validateKey(key)
+
+        if res.success then
+            saveCache(key)
+            status.TextColor3 = Color3.fromRGB(104, 238, 184)
+            status.Text = "✓ Authenticated. Loading…"
+            submit.Text = "SUCCESS"
+            task.wait(0.45)
+            resolved, result = true, res
+            return
+        end
+
+        submit.Text = "AUTHENTICATE"
+        submit.BackgroundColor3 = Color3.fromRGB(104, 238, 184)
+        status.TextColor3 = Color3.fromRGB(255, 107, 107)
+
+        local e = tostring(res.error or "invalid"):lower()
+        if e:find("expired") then
+            status.Text = "✗ Key expired. Get a fresh one from the link gate."
+        elseif e:find("hwid") or e:find("device") then
+            status.Text = "✗ Key bound to another device. Sharing revokes it."
+        elseif e:find("invalid") or e:find("not found") then
+            status.Text = "✗ Invalid key. Check for typos or claim a new one."
+        else
+            status.Text = "✗ " .. tostring(res.error or "Rejected.")
+        end
+
+        local og = card.Position
+        for i = 1, 6 do
+            card.Position = og + UDim2.fromOffset(i % 2 == 0 and 8 or -8, 0)
+            task.wait(0.03)
+        end
+        card.Position = og
+    end
+
+    submit.MouseButton1Click:Connect(attempt)
+    input.FocusLost:Connect(function(enter) if enter then attempt() end end)
+
+    while not resolved do task.wait(0.1) end
+
+    local info = TweenInfo.new(0.4)
+    local dim = gui:FindFirstChildWhichIsA("Frame")
+    if dim then TweenService:Create(dim, info, {BackgroundTransparency = 1}):Play() end
+    TweenService:Create(card, info, {BackgroundTransparency = 1}):Play()
+    for _, d in ipairs(card:GetDescendants()) do
+        if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+            TweenService:Create(d, info, {BackgroundTransparency = 1, TextTransparency = 1}):Play()
+        elseif d:IsA("Frame") then
+            TweenService:Create(d, info, {BackgroundTransparency = 1}):Play()
+        elseif d:IsA("UIStroke") then
+            TweenService:Create(d, info, {Transparency = 1}):Play()
+        end
+    end
+    task.wait(0.45)
+    gui:Destroy()
+
+    return result and result.success, result
+end
+
+local authed, authResult = PandaAuth.waitForKey()
+if not authed then
+    warn("[Panda] Not authenticated. Get a key: " .. tostring(
+        type(PUSL.getKeyUrl) == "function" and PUSL.getKeyUrl() or "unavailable"))
+    return
+end
+
+print("[Panda] Authenticated. Premium:", authResult and authResult.isPremium == true)
+
+-- ══════════════════════════════════════════════════════════════════════
+--  MAIN SCRIPT (Snipe For Animals)
+-- ══════════════════════════════════════════════════════════════════════
+local Players=game:GetService("Players")
+local RS=game:GetService("ReplicatedStorage")
+local Run=game:GetService("RunService")
+local Input=game:GetService("UserInputService")
+local Http=game:GetService("HttpService")
+local Tags=game:GetService("CollectionService")
+local GuiService=game:GetService("GuiService")
+local Tween=game:GetService("TweenService")
+local Stats=game:GetService("Stats")
+local P=Players.LocalPlayer
+assert(game.GameId==10776692342,"Open Snipe For Animals.")
+assert(type(firesignal)=="function","Madium firesignal required.")
+local Client=P:WaitForChild("PlayerScripts"):WaitForChild("Client",10)
+local Shared=RS:WaitForChild("Shared",10)
+assert(Client and Shared,"Game still loading.")
+local function mod(parent,name)
+    local object=parent:FindFirstChild(name)
+    assert(object and object:IsA("ModuleScript"),"Missing module: "..name)
+    return require(object)
+end
+local Scope=mod(Client,"Scope")
+local LuckySnipe=mod(Client,"LuckySnipeSwitch")
+local Cinema=mod(Client,"ShotCutscene")
+local Reach=mod(Shared,"ScopeReach")
+local Herd=mod(Shared,"Herd")
+local Training=mod(Shared,"AfkStation")
+local World=mod(Shared,"WorldEvent")
+local Quests=mod(Shared,"Quests")
+local Eggs=mod(Shared,"Eggs")
+local Clock=mod(Shared,"Clock")
+local GunShop=mod(Shared,"GunShop")
+local Farm=mod(Shared,"Farm")
+local Pets=mod(Shared,"Pets")
+local Creatures=mod(Shared,"Creatures")
+local Mutations=mod(Client,"Mutations")
+local Root=P:WaitForChild("PlayerGui")
+local Env=getgenv()
+for _,name in ipairs({"SFA_AUTO_V1","SFA_FLOW_V2"}) do
+    local old=Env[name]
+    if type(old)=="table" and type(old.destroy)=="function" then pcall(old.destroy) end
+end
+local Defaults={
+    autoPen=false,penReserve=0,quickLoop=false,cycle=false,autoHunt=false,autoTrain=false,autoBoost=false,equipBest=false,upgrade=false,autoBounty=false,
+    bountyClaim=true,bountyBoost=true,bountyOrder="Training first",autoGun=false,gunMode="Best affordable",gunReserve=0,
+    farmSeconds=6,trainSeconds=60,cycleCatches=5,shotGap=0.65,scanInterval=0.25,minOdds=0,reserve=25000,
+    priority="Rarity",ignore="",catchPopup=true,travel=true,instantSnipe=true,silentSnipe=true,rangeFilter=false,highlight=true,uiScale=1,theme="Dark",
+}
+local Config={}
+for k,v in pairs(Defaults) do Config[k]=v end
+local Active={autoPen=true,quickLoop=true,cycle=true,autoHunt=true,autoTrain=true,autoBoost=true,equipBest=true,upgrade=true,autoBounty=true,autoGun=true}
+local File="SFA_Flow_V2_settings.json"
+local storageStatus="Session only"
+if type(isfile)=="function" and type(readfile)=="function" then
+    local ok,data=pcall(function()
+        if isfile(File) then return Http:JSONDecode(readfile(File)) end
+    end)
+    if ok and type(data)=="table" and data.schema==2 and type(data.options)=="table" then
+        for k,default in pairs(Defaults) do
+            local value=data.options[k]
+            if not Active[k] and type(value)==type(default) then Config[k]=value end
+        end
+    end
+end
+local Bounds={penReserve={0,1000000000},farmSeconds={1,60},trainSeconds={5,600},cycleCatches={1,30},shotGap={0.45,3},
+    scanInterval={0.15,1},minOdds={0,1000},reserve={0,10000000},gunReserve={0,10000000},uiScale={0.65,1.15}}
+for k,limits in pairs(Bounds) do
+    local v=Config[k]
+    if v~=v or v==math.huge or v==-math.huge then v=Defaults[k] end
+    Config[k]=math.clamp(v,limits[1],limits[2])
+end
+Config.trainSeconds=math.floor(Config.trainSeconds)
+Config.cycleCatches=math.floor(Config.cycleCatches)
+Config.ignore=Config.ignore:sub(1,500)
+if not table.find({"Rarity","Nearest","Balanced","Highest income"},Config.priority) then Config.priority="Rarity" end
+if not table.find({"Training first","Hunting first"},Config.bountyOrder)then Config.bountyOrder="Training first"end
+if not table.find({"Best affordable","Next upgrade"},Config.gunMode)then Config.gunMode="Best affordable"end
+local S={alive=true,paused=false,phase="Idle",message="Ready",started=os.clock(),connections={},
+    attempts={},taps=setmetatable({},{__mode="k"}),rarities={},ignored={},target=nil,
+    frames=0,fps=0,ping=0,shots=0,refusals=0,bonus=0,catches=0,cycles=0,
+    baseMoney=P:GetAttribute("Money") or 0,basePoints=P:GetAttribute("ScopePoints") or 0,
+    lastCaught=P:GetAttribute("Caught") or 0,lastShot=0,lastUpgrade=0,lastEquip=0,
+    equipPending=false,trainAt=nil,huntBase=0,lastTargetAt=os.clock(),generation=0,
+    nav={token=0,running=false,goal=nil,key=nil,finished=0,failures=0},
+    log={},ui={},readyAt=os.clock()+1,errorCount=0,saveToken=0}
+Env.SFA_FLOW_V2=S
+S.config=Config
+local renderName="SFA_Flow_V2_Aim"
+local refreshUI=function() end
+local setPage=function() end
+local function connect(signal,fn)
+    local c=signal:Connect(fn)
+    table.insert(S.connections,c)
+    return c
+end
+local function log(text,kind)
+    table.insert(S.log,1,{time=os.date("%H:%M:%S"),text=tostring(text),kind=kind or "info"})
+    if #S.log>40 then table.remove(S.log) end
+    S.logDirty=true
+end
+local function status(phase,message)
+    S.phase,S.message=phase,message
+end
+local function path(root,names)
+    for _,name in ipairs(names) do
+        root=root and root:FindFirstChild(name)
+        if not root then return nil end
+    end
+    return root
+end
+local function character()
+    local c=P.Character
+    local h=c and c:FindFirstChildOfClass("Humanoid")
+    local r=c and c:FindFirstChild("HumanoidRootPart")
+    if h and r and h.Health>0 then return h,r end
+end
+local function cancelNavigation()
+    local nav=S.nav
+    nav.token=nav.token+1
+    nav.running,nav.goal,nav.key=false,nil,nil
+    local h,r=character()
+    if h and r then h:Move(Vector3.zero) end
+end
+local function stop(reason)
+    for k in pairs(Active) do Config[k]=false end
+    S.paused=false
+    if S.silentScope then pcall(Scope.exit);S.silentScope=nil end
+    S.generation=S.generation+1
+    S.target,S.trainAt=nil,nil
+    S.quickPhase=nil;S.quickPending=nil;S.quickFarmAt=nil;S.quickFarmElapsed=0
+    S.gunBusy=false;S.gunPending=nil;S.penPending=nil
+    cancelNavigation()
+    if S.marker then S.marker.Enabled=false;S.marker.Adornee=nil end
+    status("Stopped",reason or "Automation stopped")
+    refreshUI()
+end
+local function fail(message)
+    S.errorCount=S.errorCount+1
+    stop("Stopped after an error")
+    log(message,"error")
+end
+local function save()
+    if type(writefile)~="function" then storageStatus="Session only";return end
+    local options={}
+    for k,v in pairs(Config) do if not Active[k] then options[k]=v end end
+    local ok=pcall(writefile,File,Http:JSONEncode({schema=2,options=options}))
+    storageStatus=ok and "Saved" or "Save failed"
+end
+local function saveSoon()
+    S.saveToken=S.saveToken+1
+    local token=S.saveToken
+    task.delay(0.6,function() if S.alive and token==S.saveToken then save() end end)
+end
+local function parseIgnored()
+    S.ignored={}
+    for name in Config.ignore:gmatch("[^,]+") do
+        S.ignored[(name:gsub("^%s+",""):gsub("%s+$","")):lower()]=true
+    end
+end
+parseIgnored()
+local function change(k,value)
+    if S.uiUpdating or Config[k]==value then return end
+    Config[k]=value
+    if k=="ignore" then parseIgnored() end
+    if Active[k] then
+        if k=="quickLoop" or k=="cycle" or k=="autoHunt" or k=="autoTrain" or k=="autoBounty"then
+            S.generation=S.generation+1
+            cancelNavigation()
+            S.target,S.trainAt=nil,nil
+        end
+        if k=="quickLoop" or value and (k=="cycle"or k=="autoHunt"or k=="autoTrain"or k=="autoBounty")then
+            if k~="quickLoop"then Config.quickLoop=false end
+            S.quickPhase=nil;S.quickPending=nil;S.quickFarmAt=nil;S.quickFarmElapsed=0
+        end
+        if k=="quickLoop"and value then
+            Config.cycle=false;Config.autoHunt=false;Config.autoTrain=false;Config.autoBounty=false
+            Config.instantSnipe=true;Config.travel=true
+            S.quickPhase="Hunt";S.paused=false
+        elseif k=="autoBounty"and value then
+            Config.autoHunt=false;Config.autoTrain=false;Config.cycle=false
+            S.bountyMode=nil;S.paused=false
+        elseif k=="cycle" and value then
+            Config.autoBounty=false
+            Config.autoHunt=false;Config.autoTrain=false
+            S.cycleStage="Train";S.huntBase=S.catches;S.paused=false
+        elseif k=="autoHunt" and value then
+            Config.autoBounty=false;Config.autoTrain=false;Config.cycle=false
+        elseif k=="autoTrain" and value then
+            Config.autoBounty=false;Config.autoHunt=false;Config.cycle=false
+        end
+        if k=="autoPen"then S.penPending=nil;S.penRetryAt=0 end
+        if k=="autoGun"then
+            S.gunBusy=false;S.gunPending=nil;S.gunBackoffUntil=0
+        end
+        if k=="equipBest" and value then S.equipPending=true end
+        log(k.." "..(value and "enabled" or "disabled"))
+    end
+    refreshUI()
+    saveSoon()
+end
+local function click(b)
+    if b and b:IsA("GuiButton") then firesignal(b.Activated);return true end
+    return false
+end
+local function shown(object)
+    local n=object
+    while n and n~=Root do
+        if n:IsA("GuiObject") and not n.Visible then return false end
+        if n:IsA("ScreenGui") and not n.Enabled then return false end
+        n=n.Parent
+    end
+    return n==Root
+end
+local function busy()
+    return GuiService.MenuIsOpen or Input:GetFocusedTextBox()~=nil
+        or Cinema.isPlaying() or Scope.inScene()
+end
+local function nearestLine()
+    local _,r=character()
+    if not r then return end
+    local best,d
+    for _,part in ipairs(Tags:GetTagged("ScopeZone")) do
+        if part:IsA("BasePart") and part:IsDescendantOf(workspace) and Reach.isOpen(part) then
+            local n=(part.Position-r.Position).Magnitude
+            if not d or n<d then best,d=part,n end
+        end
+    end
+    return best
+end
+local function ownStation()
+    local f=workspace:FindFirstChild("AfkStations")
+    if not f then return end
+    local m=f:FindFirstChild(tostring(P.UserId))
+    if m and m:GetAttribute("Owner")==P.UserId then return m end
+    for _,v in ipairs(f:GetChildren()) do if v:GetAttribute("Owner")==P.UserId then return v end end
+end
+-- All automatic destinations use one teleport operation, with retry throttling.
+local function navigate(goal,key)
+    local nav=S.nav
+    local h,r=character()
+    if not h or not r or S.paused then return end
+    if (r.Position-goal).Magnitude<2.8 then return end
+    if nav.key==key and os.clock()-nav.finished<2 then return end
+    cancelNavigation()
+    nav.key,nav.goal=key,goal
+    local ok,err=pcall(function()
+        h:Move(Vector3.zero)
+        r.AssemblyLinearVelocity=Vector3.zero
+        r.AssemblyAngularVelocity=Vector3.zero
+        r.CFrame=CFrame.new(goal)*r.CFrame.Rotation
+    end)
+    nav.running=false;nav.finished=os.clock()
+    if not ok then
+        nav.failures=nav.failures+1;log(err,"warning")
+        if nav.failures>=3 then fail("Teleport stopped after three failures.") end
+    else nav.failures=0 end
+end
+local function onShootingLine()
+    local _,r=character()
+    if not r then return false end
+    for _,line in ipairs(Tags:GetTagged("ScopeZone"))do
+        if line:IsA("BasePart") and line:IsDescendantOf(workspace) and Reach.isOpen(line)then
+            local p=line.CFrame:PointToObjectSpace(r.Position)
+            local half=line.Size/2
+            if math.abs(p.X)<=half.X and math.abs(p.Z)<=half.Z
+                and p.Y>=-half.Y and p.Y<=half.Y+8 then return true end
+        end
+    end
+    return false
+end
+local function trainingGoal()
+    local station=ownStation()
+    local zone=station and station:FindFirstChild("Zone")
+    if zone and zone:IsA("Model") then return zone:GetPivot().Position+Vector3.new(0,3,0) end
+end
+local function ensureTraining()
+    if P:GetAttribute("AfkTraining") then
+        if S.nav.running then cancelNavigation() end
+        S.trainAt=S.trainAt or os.clock()
+        return true
+    end
+    S.trainAt=nil
+    if Scope.isActive() and not busy() then Scope.exit() end
+    if not Config.travel then status("Waiting","Step onto your training station");return false end
+    local goal=trainingGoal()
+    if not goal then status("Waiting","Your training station is not loaded");return false end
+    status("Teleport","Teleporting to your own training station")
+    navigate(goal,"training")
+    return false
+end
+local function ensureHunting()
+    if P:GetAttribute("AfkTraining") then
+        status("Leaving","Leaving training")
+        if os.clock()-(S.lastLeave or 0)>2 then
+            if click(path(Root,{"AfkStation","Bottom","Leave"})) then S.lastLeave=os.clock() end
+        end
+        return false
+    end
+    if Config.instantSnipe and onShootingLine() then
+        if Config.silentSnipe and S.silentArriveAt and os.clock()-S.silentArriveAt<0.25 then return false end
+        return true
+    end
+    if Scope.isActive() and not S.silentScope then
+        if S.nav.running then cancelNavigation() end
+        return true
+    end
+    if not Config.travel then status("Waiting","Enter aiming mode at the shooting line");return false end
+    local line=nearestLine()
+    local _,r=character()
+    if not line or not r then status("Waiting","Shooting line is not loaded");return false end
+    local center=line.Position+Vector3.new(0,3,0)
+    local distance=(r.Position-center).Magnitude
+    if S.resetLine then
+        local outside=center+Vector3.new(0,0,-12)
+        if (r.Position-outside).Magnitude<3 then S.resetLine=false;cancelNavigation()
+        else navigate(outside,"step-off-line");return false end
+    end
+    if distance<5 and not S.nav.running and os.clock()-S.nav.finished>3 then S.resetLine=true end
+    status("Teleport","Teleporting to the shooting line")
+    navigate(center,"shooting line")
+    if Config.silentSnipe and Config.instantSnipe and not Scope.isActive()then
+        -- Prepare aiming immediately after teleport, before the next trigger tick.
+        -- scopedAt must use the destination to avoid the native movement leash.
+        local _,forward=Reach.lineOf(line)
+        local ok=Scope.enter({yaw=math.atan2(-forward.X,-forward.Z),pitch=0,introDelay=0})
+        if not ok then status("Waiting","Equip your gun before silent sniping");return false end
+        S.silentScope=true
+    end
+    if S.silentScope then S.silentArriveAt=os.clock()end
+    return false
+end
+local function wantsTrain()
+    if S.gunBusy then return false end
+    if Config.quickLoop then return S.quickPhase=="Farm"end
+    if Config.autoBounty then return S.bountyMode=="Train"end
+    return Config.cycle and S.cycleStage=="Train" or not Config.cycle and Config.autoTrain
+end
+local function wantsHunt()
+    if S.gunBusy then return false end
+    if Config.quickLoop then return S.quickPhase=="Hunt"end
+    if Config.autoBounty then return S.bountyMode=="Hunt"end
+    return Config.cycle and S.cycleStage=="Hunt" or not Config.cycle and Config.autoHunt
+end
+-- Pure upgrade selection: use catalog progression, never Id + 1.
+local function pickGunUpgrade(catalog,money,reserve,owned,equippedId,mode)
+    money=tonumber(money)or 0;reserve=tonumber(reserve)or 0
+    if money~=money or reserve~=reserve or money==math.huge or reserve==math.huge then return nil,nil,nil,0 end
+    local budget=math.max(0,money-math.max(0,reserve))
+    local bestOwned,nextGun,candidate
+    local baseOrder=0
+    for _,gun in ipairs(catalog)do
+        if owned[gun.Id]or gun.Id==equippedId then
+            if gun.Order>baseOrder then bestOwned=gun;baseOrder=gun.Order end
+        end
+    end
+    for _,gun in ipairs(catalog)do
+        if gun.Order>baseOrder and not owned[gun.Id]then
+            if not nextGun or gun.Order<nextGun.Order then nextGun=gun end
+            if type(gun.Price)=="number"and gun.Price>=0 and gun.Price<=budget then
+                if not candidate or gun.Order>candidate.Order then candidate=gun end
+            end
+        end
+    end
+    if mode=="Next upgrade"then
+        candidate=nextGun and type(nextGun.Price)=="number"and nextGun.Price>=0 and nextGun.Price<=budget and nextGun or nil
+    end
+    return candidate,bestOwned,nextGun,budget
+end
+local function gunView()
+    local catalog={}
+    for _,row in ipairs(GunShop.Guns)do
+        local gun=GunShop.ById[row[1]]
+        if gun then
+            table.insert(catalog,{Id=gun.Id,Name=gun.Name,Order=gun.Order,
+                Price=GunShop.price(P,gun),Rarity=gun.Rarity})
+        end
+    end
+    local candidate,best,nextGun,budget=pickGunUpgrade(catalog,P:GetAttribute("Money"),Config.gunReserve,
+        GunShop.owned(P),P:GetAttribute("GunId"),Config.gunMode)
+    return {candidate=candidate,best=best,next=nextGun,budget=budget,
+        equipped=GunShop.ById[P:GetAttribute("GunId")]}
+end
+local function gunRelease()
+    S.gunBusy=false
+end
+local function gunPlan()
+    local now=os.clock()
+    -- Visit the native shop pad before requests; pause farm until acknowledged.
+    S.gunBusy=false
+    if now<(S.gunBackoffUntil or 0)then return false end
+    local owned=GunShop.owned(P)
+    local pending=S.gunPending
+    if pending then
+        S.gunBusy=true;S.quickFarmAt=nil
+        local confirmed=pending.action=="Buy"and owned[pending.id]
+            or pending.action=="Equip"and P:GetAttribute("GunId")==pending.id
+        if confirmed then
+            local gun=GunShop.ById[pending.id]
+            log("Gunshop "..(pending.action=="Buy"and "purchase"or "equip").." confirmed: "..(gun and gun.Name or tostring(pending.id)))
+            S.gunEquipAfterBuy=pending.action=="Buy"and P:GetAttribute("GunId")~=pending.id
+            S.gunPending=nil;S.gunBusy=false;S.gunBackoffUntil=now+0.6
+            S.gunMessage="Confirmed; refreshing equipment"
+            return false
+        end
+        if now-pending.at<10 then
+            S.gunMessage="Waiting for shop "..pending.action:lower().." confirmation"
+            return true
+        end
+        log("No gunshop confirmation; retry delayed","warning")
+        S.gunPending=nil;S.gunBusy=false;S.gunBackoffUntil=now+15
+        S.gunMessage="No shop confirmation; retry delayed"
+        return false
+    end
+    -- Read current funds again immediately before selecting the request.
+    local view=gunView()
+    local action,target
+    if S.gunEquipAfterBuy and view.best and (not view.equipped or view.best.Order>view.equipped.Order)then
+        action,target="Equip",view.best
+    elseif view.candidate then action,target="Buy",view.candidate
+    elseif view.best and (not view.equipped or view.best.Order>view.equipped.Order)then
+        action,target="Equip",view.best
+    end
+    if not target then
+        S.gunMessage=view.next and "Saving for a better gun"or "Best catalog gun already owned"
+        return false
+    end
+    S.gunBusy=true;S.quickFarmAt=nil;S.target=nil
+    if busy()then S.gunMessage="Waiting before shop travel";return true end
+    if Scope.isActive()then Scope.exit();S.silentScope=nil end
+    if P:GetAttribute("AfkTraining")then
+        if now-(S.lastLeave or 0)>1 then
+            if click(path(Root,{"AfkStation","Bottom","Leave"}))then S.lastLeave=now end
+        end
+        S.gunMessage="Leaving training for the Gun Shop";return true
+    end
+    local pad=path(workspace,{"Spawn","GunShop","GunShopPad"})
+    local _,root=character()
+    if not pad or not root then S.gunBusy=false;S.gunMessage="Waiting for shop pad";return false end
+    local point=pad.CFrame:PointToObjectSpace(root.Position)
+    if math.abs(point.X)>pad.Size.X/2 or math.abs(point.Z)>pad.Size.Z/2 or math.abs(point.Y)>8 then
+        navigate(pad.Position+Vector3.new(0,pad.Size.Y/2+3,0),"gunshop")
+        S.gunArrivedAt=nil;S.gunMessage="Teleporting to the Gun Shop";return true
+    end
+    S.gunArrivedAt=S.gunArrivedAt or now
+    if now-S.gunArrivedAt<0.7 then S.gunMessage="Waiting for shop arrival";return true end
+    local remote=path(RS,{"Remotes",action=="Buy"and "GunShopBuy"or "GunShopEquip"})
+    if not remote or not remote:IsA("RemoteEvent")then
+        S.gunBusy=false;S.gunMessage="Gunshop command unavailable"
+        return false
+    end
+    S.gunPending={id=target.Id,action=action,at=now}
+    S.gunMessage="Shop "..action:lower().." requested: "..target.Name
+    remote:FireServer(target.Id)
+    log(S.gunMessage..(action=="Buy"and (" / in-game price "..tostring(target.Price))or ""))
+    return true
+end
+S.guns={pick=pickGunUpgrade,view=gunView}
+local refreshGunUI=function()end
+
+-- Daily Bounty: read native progress and score possible catches only.
+local function bountyRead()
+    local raw=P:GetAttribute(Quests.Attribute)
+    if raw~=S.bountyRaw then
+        local old=S.bountyState
+        S.bountyRaw=raw
+        local ok,value=pcall(Http.JSONDecode,Http,type(raw)=="string"and raw or "")
+        S.bountyState=ok and type(value)=="table"and type(value.Slots)=="table"and value or nil
+        local current=S.bountyState
+        if current and old and current.Day==old.Day then
+            if (tonumber(current.Claimed)or 0)>(tonumber(old.Claimed)or 0)then
+                log("Bounty reward confirmed: "..tostring(current.Claimed))
+            end
+            for i,q in ipairs(current.Slots)do
+                local previous=old.Slots and old.Slots[i]
+                if previous and q.Id==previous.Id and (tonumber(q.Got)or 0)>(tonumber(previous.Got)or 0)then
+                    log("Bounty "..tostring(q.Id)..": "..tostring(q.Got).."/"..tostring(q.Goal))
+                end
+            end
+        end
+        if current and (not old or current.Day~=old.Day)then
+            S.bountyClaimAt=0;S.bountyLastProgress=os.clock()
+        end
+    end
+    return S.bountyState
+end
+local function bountyOpen(q)
+    return type(q)=="table"and type(q.Goal)=="number"and q.Goal>0 and (tonumber(q.Got)or 0)<q.Goal
+end
+local function bountyMeta(model)
+    if not S.bountyStages then
+        S.bountyStages={}
+        local folder=workspace:FindFirstChild("Stages")
+        if folder then
+            for _,stage in ipairs(folder:GetChildren())do
+                local n=tonumber(stage.Name:match("^Stage(%d+)$"))
+                local name=stage:GetAttribute("StageName")
+                if n and type(name)=="string"then S.bountyStages[name]=n end
+            end
+        end
+    end
+    local stage=Eggs.stageOf(model.Name)
+    local scale=model:GetAttribute("Size")
+    local mutation=model:GetAttribute("Mutation")
+    return {
+        animal=model.Name,stageNumber=stage,stage=stage and Reach.stageName(stage)or nil,
+        stageNumbers=S.bountyStages,scale=type(scale)=="number"and scale or nil,
+        mutation=type(mutation)=="string"and mutation or nil,
+        scaleKnown=type(scale)=="number",mutationKnown=type(mutation)=="string",
+    }
+end
+local function bountyPotential(q,meta)
+    if not bountyOpen(q)or q.Id=="Train"or q.Id=="Earn"then return false end
+    local definition=Quests.ById[q.Id]
+    if not definition then return false end
+    local data={
+        animal=meta.animal,stage=meta.stage,stageNumber=meta.stageNumber,
+        stageNumbers=meta.stageNumbers,scale=meta.scale,mutation=meta.mutation,
+    }
+    -- Unrevealed size/mutation are possible outcomes, not guaranteed catches.
+    if not meta.scaleKnown then data.scale=q.Size or definition.Size or 1 end
+    if not meta.mutationKnown then data.mutation=q.Mutation or definition.Mutation end
+    local ok,count=pcall(Quests.counts,q,data)
+    return ok and type(count)=="number"and count>0
+end
+local function bountyScore(model)
+    local state=bountyRead()
+    if not state then return 0 end
+    local meta=bountyMeta(model)
+    local weight={Target=120,Kinds=80,Tier=40,BigMutated=25,Silver=20,Gold=20,Large=20,Huge=20,Snipe=10}
+    local score=0
+    for _,q in ipairs(state.Slots)do
+        if bountyPotential(q,meta)then score=score+(weight[q.Id]or 1)end
+    end
+    return score
+end
+local function bountyMode(mode)
+    if S.bountyMode~=mode then
+        S.bountyMode=mode;S.target=nil;S.trainAt=nil
+        S.generation=S.generation+1;cancelNavigation()
+    end
+end
+local function bountyPlan()
+    local state=bountyRead()
+    if (P:GetAttribute("ReachStage")or 1)<Quests.UnlockStage then
+        bountyMode("Waiting");status("Bounty locked","Reach "..Quests.UnlockName.." to unlock daily quests");return true
+    end
+    if not state or not state.Intro or #state.Slots==0 then
+        bountyMode("Waiting");status("Bounty waiting","Speak to the Bounty Hunter once to load today's quests");return true
+    end
+    if busy()then S.target=nil;status("Bounty pause","Waiting for the game's animation or menu");return true end
+    local done,trainQuest,huntQuest,earnQuest=0,nil,nil,nil
+    for _,q in ipairs(state.Slots)do
+        if not bountyOpen(q)then
+            if type(q.Goal)=="number"and q.Goal>0 and (tonumber(q.Got)or 0)>=q.Goal then done=done+1 end
+        elseif q.Id=="Train"then trainQuest=q
+        elseif q.Id=="Earn"then earnQuest=q
+        elseif Quests.ById[q.Id]then huntQuest=huntQuest or q end
+    end
+    local claimed=math.clamp(tonumber(state.Claimed)or 0,0,#Quests.Rewards)
+    if Config.bountyClaim and claimed<math.min(done,#Quests.Rewards)then
+        bountyMode("Claim")
+        if P:GetAttribute("AfkTraining")then
+            if os.clock()-(S.lastLeave or 0)>2 then
+                if click(path(Root,{"AfkStation","Bottom","Leave"}))then S.lastLeave=os.clock()end
+            end
+            status("Bounty reward","Leaving training to collect a reward");return true
+        end
+        if Scope.isActive()then Scope.exit()end
+        local npc=path(workspace,{"Spawn","QuestGiver","HumanoidRootPart"})
+        local _,root=character()
+        if not npc or not root then status("Bounty reward","Bounty Hunter is not loaded");return true end
+        if (root.Position-npc.Position).Magnitude>10 then
+            if Config.travel then
+                local goal=npc.Position+npc.CFrame.LookVector*5
+                goal=Vector3.new(goal.X,root.Position.Y,goal.Z)
+                navigate(goal,"bounty reward")
+                status("Bounty reward","Walking to the Bounty Hunter")
+            else status("Bounty reward","Go near the Bounty Hunter to collect the reward")end
+            return true
+        end
+        if S.nav.running then cancelNavigation()end
+        if os.clock()-(S.bountyClaimAt or 0)>3 then
+            local r=path(RS,{"Remotes","Bounty"})
+            if r and r:IsA("RemoteEvent")then
+                S.bountyClaimAt=os.clock()
+                r:FireServer("Reward",claimed+1)
+                log("Bounty reward requested: "..tostring(claimed+1))
+            end
+        end
+        status("Bounty reward","Waiting for reward "..tostring(claimed+1).." confirmation");return true
+    end
+    if done>=#state.Slots then
+        bountyMode("Done")
+        status("Bounty complete",claimed>=#Quests.Rewards and "All daily quests and rewards completed"
+            or "All daily quests completed; rewards ready at the Bounty Hunter")
+        return true
+    end
+    local mode
+    if Config.bountyOrder=="Training first"and trainQuest then mode="Train"
+    elseif huntQuest then mode="Hunt"
+    elseif trainQuest then mode="Train"
+    elseif earnQuest then mode="Passive"
+    else mode="Waiting"end
+    bountyMode(mode)
+    S.bountyQuest=mode=="Train"and trainQuest or huntQuest or earnQuest
+    if mode=="Passive"then status("Bounty income","Waiting for normal farm income to advance the quest");return true end
+    if mode=="Waiting"then status("Bounty waiting","No supported unfinished daily quest found");return true end
+    return false
+end
+S.bounty={read=bountyRead,potential=bountyPotential,score=bountyScore,meta=bountyMeta}
+local refreshBountyUI=function()end
+
+local function odds(model)
+    local size=tonumber(model:GetAttribute("Size")) or 1
+    local mutation=model:GetAttribute("Mutation")
+    local key=model.Name.."|"..tostring(size).."|"..tostring(mutation)
+    if S.rarities[key] then return S.rarities[key] end
+    local ok,value=pcall(Herd.catchOdds,model.Name,size,mutation)
+    value=ok and type(value)=="number" and value==value and value or 1
+    S.rarities[key]=value
+    return value
+end
+local function targetIncome(model)
+    local stage=Eggs.stageOf(model.Name)
+    local reach=tonumber(P:GetAttribute("ReachStage"))or 1
+    if type(stage)~="number"or stage>reach then return nil end
+    local scale=tonumber(model:GetAttribute("Size"))or 1
+    local mutation=model:GetAttribute("Mutation")
+    return Pets.cash({animal=model.Name,scale=scale,mutation=mutation})
+end
+local function chooseTarget()
+    local folder=workspace:FindFirstChild("HerdView")
+    local camera=workspace.CurrentCamera
+    S.target=nil;S.available=0
+    if not folder or not camera then return end
+    local best=-math.huge
+    local bestDistance=math.huge
+    local now=os.clock()
+    for _,m in ipairs(folder:GetChildren()) do
+        if m:IsA("Model") then
+            local id=m:GetAttribute("HerdId")
+            if id and (S.attempts[id] or 0)<now and (Config.autoBounty or not S.ignored[m.Name:lower()])then
+                local point=m:GetPivot().Position
+                if not Config.rangeFilter or Reach.canShoot(P,point.Z) then
+                    local rarity=odds(m)
+                    local income=Config.priority=="Highest income"and targetIncome(m)or nil
+                    local questWeight=Config.autoBounty and bountyScore(m)or 0
+                    if (Config.autoBounty and questWeight>0)or(not Config.autoBounty and rarity>=Config.minOdds and (Config.priority~="Highest income"or income~=nil))then
+                        S.available=S.available+1
+                        local distance=(point-camera.CFrame.Position).Magnitude
+                        local score=rarity*100000-distance
+                        if Config.priority=="Nearest" then score=-distance
+                        elseif Config.priority=="Balanced" then score=math.log(1+rarity)*80-distance/25 end
+                        if Config.priority=="Highest income"then score=income or -math.huge end
+                        if Config.autoBounty then score=questWeight*1000000000-distance end
+                        if score>best or score==best and distance<bestDistance then S.target,best,bestDistance=m,score,distance end
+                    end
+                end
+            end
+        end
+    end
+    for id,expiry in pairs(S.attempts) do if now>expiry+20 then S.attempts[id]=nil end end
+end
+-- WindUI presentation layer. The automation engine below is unchanged.
+local C={accent=Color3.fromRGB(104,238,184)}
+local preview=Env.SFA_UI_SHOWROOM
+if preview and type(preview.destroy)=="function" then preview.destroy() end
+local vendorPath="ui-libraries/sfa-windui.lua"
+local vendorSource
+if type(isfile)=="function" and isfile(vendorPath) then
+    vendorSource=readfile(vendorPath)
+else
+    vendorSource=game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua")
+    if type(writefile)=="function" and type(makefolder)=="function" then
+        pcall(function()
+            if not isfolder("ui-libraries") then makefolder("ui-libraries") end
+            writefile(vendorPath,vendorSource)
+        end)
+    end
+end
+local vendorChunk,vendorError=loadstring(vendorSource,"WindUI")
+assert(vendorChunk,vendorError)
+local WindUI=vendorChunk()
+if not WindUI:GetThemes()[Config.theme] then Config.theme="Dark" end
+local window=WindUI:CreateWindow({
+    Title="MiamHub",Author="🎯 Snipe For Animals",
+    Folder="SFA_Flow_V3",Icon="layers",Theme=Config.theme,
+    NewElements=true,Size=UDim2.fromOffset(930,650),SideBarWidth=210,
+    HideSearchBar=false,Topbar={Height=44,ButtonsType="Mac"},
+    OpenButton={Title="MiamHub",Enabled=true,OnlyMobile=false,Draggable=true},
+})
+S.window=window;S.uiLibrary=WindUI
+window:SetToggleKey(Enum.KeyCode.RightControl)
+window:SetToTheCenter()
+local function make(class,props,parent)
+    local obj=Instance.new(class)
+    for k,v in pairs(props)do obj[k]=v end
+    obj.Parent=parent
+    return obj
+end
+local gui=make("ScreenGui",{Name="SFAFlowV3Support",ResetOnSpawn=false,DisplayOrder=10000,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},Root)
+local function compact(n)
+    n=tonumber(n) or 0
+    for _,unit in ipairs({{1e15,"Q"},{1e12,"T"},{1e9,"B"},{1e6,"M"},{1e3,"K"}}) do
+        if math.abs(n)>=unit[1] then return string.format("%.1f%s",n/unit[1],unit[2]) end
+    end
+    return tostring(math.floor(n))
+end
+-- Capture cards use server-confirmed HerdKill data, independent of the native cinema.
+local captureCards={}
+local function layoutCaptureCards()
+    for i,card in ipairs(captureCards)do
+        Tween:Create(card,TweenInfo.new(0.22,Enum.EasingStyle.Quad),{
+            Position=UDim2.new(1,-20,1,-94-(i-1)*142)
+        }):Play()
+    end
+end
+local function removeCaptureCard(card)
+    local index=table.find(captureCards,card)
+    if not index then return end
+    table.remove(captureCards,index)
+    local fade=Tween:Create(card,TweenInfo.new(0.22),{GroupTransparency=1})
+    fade:Play()
+    task.delay(0.25,function()if card.Parent then card:Destroy()end end)
+    layoutCaptureCards()
+end
+local function showCatch(animal,scale,mutation,seen,chance,preview)
+    if not S.alive or not Config.catchPopup or not Eggs.isAnimal(animal)then return end
+    scale=type(scale)=="number"and scale>0 and scale or 1
+    mutation=type(mutation)=="string"and mutation~=""and mutation or nil
+    local cash=Pets.cash({animal=animal,scale=scale,mutation=mutation})
+    local accent=Eggs.colours(animal)
+    while #captureCards>=3 do removeCaptureCard(captureCards[#captureCards])end
+    local card=make("CanvasGroup",{
+        Name="CatchCard",AnchorPoint=Vector2.new(1,1),Size=UDim2.new(0.9,0,0,132),
+        Position=UDim2.new(1,420,1,-94),BackgroundColor3=Color3.fromRGB(17,21,29),
+        BorderSizePixel=0,GroupTransparency=1,ZIndex=30,
+    },gui)
+    make("UISizeConstraint",{MaxSize=Vector2.new(390,132)},card)
+    make("UICorner",{CornerRadius=UDim.new(0,18)},card)
+    make("UIStroke",{Color=accent,Thickness=1.5,Transparency=0.28},card)
+    make("UIGradient",{Color=ColorSequence.new(Color3.fromRGB(32,40,52),Color3.fromRGB(14,17,23)),Rotation=25},card)
+    local portrait=make("ViewportFrame",{
+        BackgroundColor3=Color3.fromRGB(29,35,47),BorderSizePixel=0,
+        Position=UDim2.fromOffset(12,16),Size=UDim2.fromOffset(100,100),
+        Ambient=Color3.fromRGB(210,215,230),LightColor=Color3.new(1,1,1),
+        LightDirection=Vector3.new(-1,-1,-1),ZIndex=31,
+    },card)
+    make("UICorner",{CornerRadius=UDim.new(0,13)},portrait)
+    local function label(name,text,y,height,size,color)
+        return make("TextLabel",{
+            Name=name,BackgroundTransparency=1,Position=UDim2.fromOffset(126,y),
+            Size=UDim2.new(1,-144,0,height),Text=text,Font=Enum.Font.GothamBold,
+            TextSize=size,TextColor3=color,TextXAlignment=Enum.TextXAlignment.Left,
+            TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=32,
+        },card)
+    end
+    label("Heading",preview and "APERÇU DU POP-UP"or "ANIMAL CAPTURÉ",13,18,10,accent)
+    label("Animal",Eggs.shown(animal),33,26,19,Color3.fromRGB(245,248,255))
+    local sizeName=Mutations.sizeName(scale)or "Normal"
+    local details=(mutation and mutation.." · "or "")..sizeName.." · "..Eggs.tierOf(animal)
+    label("Details",details,62,18,11,Color3.fromRGB(168,181,201))
+    label("Income","$"..compact(cash).."/s",84,30,24,Color3.fromRGB(117,244,179))
+    local close=make("TextButton",{
+        Name="Dismiss",BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0),
+        Position=UDim2.new(1,-6,0,3),Size=UDim2.fromOffset(24,22),
+        Text="×",TextSize=20,Font=Enum.Font.Gotham,TextColor3=Color3.fromRGB(152,165,184),ZIndex=34,
+    },card)
+    close.Activated:Once(function()removeCaptureCard(card)end)
+    local progress=make("Frame",{
+        Name="Lifetime",BackgroundColor3=accent,BorderSizePixel=0,
+        Position=UDim2.new(0,13,1,-5),Size=UDim2.new(1,-26,0,2),ZIndex=33,
+    },card)
+    table.insert(captureCards,1,card)
+    S.lastCatch={animal=animal,scale=scale,mutation=mutation,cash=cash,preview=preview==true}
+    layoutCaptureCards()
+    Tween:Create(card,TweenInfo.new(0.28),{GroupTransparency=0}):Play()
+    Tween:Create(progress,TweenInfo.new(5,Enum.EasingStyle.Linear),{Size=UDim2.fromOffset(0,2)}):Play()
+    task.spawn(function()
+        local ok,err=pcall(function()
+            local model=Creatures.spawn(animal,CFrame.new(),0.18)
+            -- Reparent before yielding: the portrait never stays in the game world.
+            local world=make("WorldModel",{},portrait)
+            model.Parent=world
+            for _,part in ipairs(model:GetDescendants())do
+                if part:IsA("BasePart")then part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false end
+            end
+            if mutation then Mutations.apply(model,mutation,true)end
+            model:PivotTo(CFrame.Angles(0,math.rad(-25),0))
+            local box,size=model:GetBoundingBox()
+            local distance=math.max(size.X,size.Y,size.Z)*1.8
+            local camera=make("Camera",{FieldOfView=36,CFrame=CFrame.lookAt(box.Position+Vector3.new(distance*0.65,distance*0.28,-distance),box.Position)},portrait)
+            portrait.CurrentCamera=camera
+        end)
+        if not ok then log("Capture portrait: "..tostring(err),"warning")end
+    end)
+    task.delay(5,function()if S.alive then removeCaptureCard(card)end end)
+end
+S.previewCatch=function()showCatch("GlacierBear",5,nil,false,nil,true)end
+local function fit()
+    if not window.Destroyed then window:SetUIScale(Config.uiScale) end
+end
+local Pages={}
+for _,item in ipairs({
+    {"Dashboard","house"},{"Main Farm","crosshair"},{"Bounty","notebook-pen"},{"Targets","scan-search"},
+    {"Upgrades","trending-up"},{"Gunshop","shopping-cart"},{"Animals","paw-print"},{"Settings","settings"},{"Activity","list"},
+})do
+    Pages[item[1]]=window:Tab({Title=item[1],Icon=item[2]})
+end
+local function paragraph(tab,title,desc)
+    return Pages[tab]:Paragraph({Title=title,Desc=desc})
+end
+local function textProxy(element)
+    local current=""
+    return setmetatable({},{
+        __index=function(_,k)if k=="Text"then return current end end,
+        __newindex=function(_,k,value)
+            if k=="Text"and value~=current then current=tostring(value);element:SetDesc(current)end
+        end,
+    })
+end
+S.controls={}
+local function toggle(tab,title,desc,key)
+    local element=Pages[tab]:Toggle({
+        Title=title,Desc=desc,Value=Config[key],
+        Callback=function(v)change(key,v)end,
+    })
+    S.controls[key]=element
+    S.ui[key]=function()element:Set(Config[key])end
+end
+local function slider(tab,title,desc,key,min,max,step)
+    local element=Pages[tab]:Slider({
+        Title=title,Desc=desc,Step=step,
+        Value={Min=min,Max=max,Default=Config[key]},
+        Callback=function(v)
+            v=tonumber(v)
+            if v and v==v then change(key,math.clamp(v,min,max))end
+        end,
+    })
+    S.controls[key]=element
+    S.ui[key]=function()element:Set(Config[key])end
+end
+local function button(tab,title,desc,icon,callback)
+    return Pages[tab]:Button({
+        Title=title,Desc=desc,Icon=icon,
+        Callback=function()
+            local ok,err=pcall(callback)
+            if not ok then
+                log(err,"error")
+                WindUI:Notify({Title="MiamHub",Content=tostring(err):sub(1,180),Duration=4})
+            end
+        end,
+    })
+end
+-- Gunshop auto purchase: normal in-game currency catalog only.
+Pages.Gunshop:Section({Title="AUTOMATIC WEAPON UPGRADES"})
+toggle("Gunshop","Auto Buy Gunshop","Teleport to the Gun Shop and buy the best affordable upgrade.","autoGun")
+Pages.Gunshop:Dropdown({
+    Title="Purchase mode",Desc="Best affordable skips intermediate guns. Next upgrade buys in order.",
+    Values={"Best affordable","Next upgrade"},Value=Config.gunMode,
+    Callback=function(v)
+        if v=="Best affordable"or v=="Next upgrade"then change("gunMode",v)end
+    end,
+})
+slider("Gunshop","Gunshop cash reserve","Keep this much in-game money after buying a gun.","gunReserve",0,10000000,1000)
+local gunText=textProxy(paragraph("Gunshop","GUNSHOP STATUS","Reading the catalog..."))
+refreshGunUI=function()
+    local view=gunView()
+    local candidate=view.candidate
+    local currency=function(n)return string.format("%.0f",tonumber(n)or 0)end
+    gunText.Text="Mode: "..Config.gunMode.."  |  Auto buy: "..(Config.autoGun and "ON"or "OFF")
+        .."\nEquipped: "..(view.equipped and view.equipped.Name or "Unknown")
+        .."\nBest owned: "..(view.best and view.best.Name or "Unknown")
+        .."\nAvailable budget: $"..currency(view.budget)
+        ..(candidate and ("\nSelected upgrade: "..candidate.Name.." / $"..currency(candidate.Price))
+            or view.next and ("\nNext upgrade: "..view.next.Name.." / $"..currency(view.next.Price))
+            or "\nMaximum catalog progression reached")
+        .."\n"..(S.gunMessage or "Waiting for activation")
+end
+
+-- Daily Bounty controls: progress is always taken from DailyQuests.
+Pages.Bounty:Section({Title="DAILY QUESTS"})
+toggle("Bounty","Bounty autofarm","Complete your current daily quests using normal training and catches.","autoBounty")
+toggle("Bounty","Auto claim rewards","Walk to the Bounty Hunter and claim earned rewards in order.","bountyClaim")
+toggle("Bounty","Training bonus taps","Collect visible x2 training taps while Bounty training is active.","bountyBoost")
+Pages.Bounty:Dropdown({
+    Title="Quest order",Desc="Choose which unfinished objective is handled first.",
+    Values={"Training first","Hunting first"},Value=Config.bountyOrder,
+    Callback=function(v)
+        if v=="Training first"or v=="Hunting first"then change("bountyOrder",v)end
+    end,
+})
+local bountySummary=textProxy(paragraph("Bounty","DAILY PROGRESS","Reading DailyQuests..."))
+local questParagraphs={}
+for i=1,Quests.Slots do questParagraphs[i]=textProxy(paragraph("Bounty","QUEST "..i,"Waiting for quest data"))end
+refreshBountyUI=function()
+    local state=bountyRead()
+    if not state then
+        bountySummary.Text="Speak to the Bounty Hunter once to load daily quests."
+        return
+    end
+    local done=0
+    for i,element in ipairs(questParagraphs)do
+        local q=state.Slots[i]
+        if q then
+            local got,goal=tonumber(q.Got)or 0,tonumber(q.Goal)or 0
+            if goal>0 and got>=goal then done=done+1 end
+            local ok,words=pcall(Quests.words,q,function(n)return tostring(math.floor(n))end)
+            local pieces={}
+            if ok and type(words)=="table"then
+                for _,piece in ipairs(words)do table.insert(pieces,tostring(piece[1]or ""))end
+            end
+            local description=#pieces>0 and table.concat(pieces," ")or tostring(q.Id)
+            local progress=tostring(got).." / "..tostring(goal)
+            if q.Id=="Train"and q.Unit=="Shots"and Quests.ShotsPerMinute>0 then
+                progress=string.format("%.1f / %.0f min (server progress)",got/Quests.ShotsPerMinute,goal/Quests.ShotsPerMinute)
+            end
+            element.Text=description.."\n"..progress..(goal>0 and got>=goal and "  COMPLETE"or "")
+        else element.Text="No quest in this slot"end
+    end
+    local now=Clock.now()
+    local remaining=math.max(0,Quests.nextReset(now)-now)
+    bountySummary.Text="Completed: "..done.." / "..#state.Slots
+        .."  |  Rewards: "..tostring(state.Claimed or 0).." / "..#Quests.Rewards
+        .."\nMode: "..(Config.autoBounty and tostring(S.bountyMode or "Starting")or "OFF")
+        .."\nReset in "..math.floor(remaining/3600).."h "..tostring(math.floor(remaining/60)%60).."m"
+        .."\nBounty targets override normal rarity and ignore filters."
+end
+
+local sessionText=textProxy(paragraph("Dashboard","SESSION OVERVIEW","Reading session data..."))
+local sideStats=textProxy(paragraph("Dashboard","PERFORMANCE","FPS, ping and catch rate"))
+local cycleText=textProxy(paragraph("Dashboard","CYCLE STATUS","Cycle disabled"))
+local footer=textProxy(paragraph("Dashboard","LIVE STATUS","Ready"))
+local pauseButton=button("Dashboard","Pause automation","Keep your settings and freeze the automation.","pause",function()
+    S.paused=not S.paused;S.generation=S.generation+1;S.target=nil;cancelNavigation()
+    log(S.paused and "Paused"or "Resumed")
+end)
+button("Dashboard","Stop all features","Emergency stop. Also available with F6.","square",function()
+    stop();log("Emergency stop")
+end)
+Pages["Main Farm"]:Section({Title="INSTANT SNIPE / FARM"})
+toggle("Main Farm","Instant farm loop","One shot, teleport to your station, train then repeat.","quickLoop")
+slider("Main Farm","Farm between shots","Seconds of confirmed training after each shot attempt.","farmSeconds",1,60,1)
+Pages["Main Farm"]:Section({Title="CYCLE SETTINGS"})
+slider("Main Farm","Training time","Seconds of confirmed training before hunting.","trainSeconds",5,600,5)
+slider("Main Farm","Catches per cycle","Confirmed catches, not attempted shots.","cycleCatches",1,30,1)
+Pages["Main Farm"]:Section({Title="AUTOMATION"})
+toggle("Main Farm","Auto cycle","Train, hunt the configured number of animals, then repeat.","cycle")
+toggle("Main Farm","Auto snipe","Teleport to the shooting line and target loaded animals.","autoHunt")
+toggle("Main Farm","Instant Snipe","Send the shot directly, leave aiming mode and skip the local capture cinema. Server validates catches.","instantSnipe")
+toggle("Main Farm","Silent Snipe","Skip scope intro during automatic teleports and avoid moving the camera toward the target. Requires Instant Snipe.","silentSnipe")
+toggle("Main Farm","Auto training","Teleport to your own training target.","autoTrain")
+toggle("Main Farm","Auto tap x2","Click training bonus taps only when they appear.","autoBoost")
+toggle("Main Farm","Automatic teleport","Teleport between training, shooting line and bounty rewards.","travel")
+slider("Main Farm","Shot interval","Respects the normal cooldown and pauses after refusals.","shotGap",0.45,3,0.05)
+local priority=Pages.Targets:Dropdown({
+    Title="Target priority",Desc="Highest income compares all loaded animals in unlocked maps. Hidden size/mutation use normal estimates.",
+    Values={"Rarity","Nearest","Balanced","Highest income"},Value=Config.priority,
+    Callback=function(v)if type(v)=="string"then change("priority",v)end end,
+})
+S.controls.priority=priority
+Pages.Targets:Section({Title="MONEY PER SECOND"})
+slider("Targets","Minimum rarity","Species rarity score; zero accepts all eligible animals.","minOdds",0,1000,1)
+Pages.Targets:Input({
+    Title="Ignore animals",Desc="Exact species names separated with commas.",
+    Value=Config.ignore,Placeholder="Chick, Bunny, ...",
+    Callback=function(v)if type(v)=="string"then change("ignore",v:sub(1,500))end end,
+})
+toggle("Targets","Selected animal outline","Highlight the current target while hunting.","highlight")
+slider("Targets","Target refresh","Scan loaded animals at this interval.","scanInterval",0.15,1,0.05)
+toggle("Upgrades","Auto upgrade pen","Buy the next pen capacity upgrade when affordable. Waits for confirmed level before buying again.","autoPen")
+slider("Upgrades","Pen cash reserve","Keep this amount after a pen upgrade.","penReserve",0,1000000000,1000)
+toggle("Upgrades","Auto station upgrade","Buy the next training target with in-game money when affordable.","upgrade")
+slider("Upgrades","Cash reserve","Keep at least this much money after an upgrade.","reserve",0,10000000,1000)
+local upgradeText=textProxy(paragraph("Upgrades","NEXT TRAINING TARGET","Reading your current station level..."))
+toggle("Animals","Capture pop-ups","Show the caught animal, its portrait, size, mutation and income at the bottom right.","catchPopup")
+toggle("Animals","Auto equip best","Equip your strongest animals after a new catch.","equipBest")
+button("Animals","Equip best now","Request the game's normal Equip Best action once.","sparkles",function()
+    local b=path(Root,{"SideMenus","Pets","Panel","Container","Content","Action"})
+    assert(click(b),"Equip Best unavailable")
+    S.equipPending=false;S.lastEquip=os.clock();log("Equip Best requested")
+end)
+local animalText=textProxy(paragraph("Animals","YOUR ANIMALS","Reading equipped animals..."))
+local themeNames={}
+for name in pairs(WindUI:GetThemes())do table.insert(themeNames,name)end
+table.sort(themeNames)
+Pages.Settings:Dropdown({
+    Title="Theme",Desc="Change the entire interface palette.",
+    Values=themeNames,Value=Config.theme,
+    Callback=function(value)
+        if type(value)=="string"and WindUI:GetThemes()[value]then
+            change("theme",value);WindUI:SetTheme(value)
+        end
+    end,
+})
+slider("Settings","Window scale","Adjust the interface size.","uiScale",0.65,1.15,0.05)
+button("Settings","Save profile","Keep timings, filters and theme. Gameplay always starts disabled.","save",function()
+    save();log(storageStatus)
+    WindUI:Notify({Title="MiamHub",Content=storageStatus,Duration=3})
+end)
+button("Settings","Reset options","Stop automation and restore default options.","rotate-ccw",function()
+    stop()
+    for k,v in pairs(Defaults)do Config[k]=v end
+    parseIgnored();refreshUI();WindUI:SetTheme(Config.theme);save();log("Defaults restored")
+end)
+button("Settings","Unload","Remove this menu and stop the script. Shortcut: End.","power",function()S.destroy()end)
+local logText=textProxy(paragraph("Activity","SESSION JOURNAL","No events yet."))
+refreshUI=function()
+    S.uiUpdating=true
+    for _,update in pairs(S.ui)do
+        local ok,err=pcall(update)
+        if not ok then log(err,"warning")end
+    end
+    S.uiUpdating=false
+    fit()
+end
+window:OnDestroy(function()
+    if S.alive and type(S.destroy)=="function"then S.destroy()end
+end)
+
+local function uptime()
+    local n=math.floor(os.clock()-S.started)
+    return string.format("%02d:%02d:%02d",math.floor(n/3600),math.floor(n/60)%60,n%60)
+end
+local function refreshStats()
+    refreshBountyUI()
+    refreshGunUI()
+    pauseButton:SetTitle(S.paused and "Resume automation"or "Pause automation")
+    local money=P:GetAttribute("Money") or 0
+    local points=P:GetAttribute("ScopePoints") or 0
+    local minutes=math.max((os.clock()-S.started)/60,0.01)
+    sessionText.Text="BALANCE   $"..compact(money).."        SESSION   "..uptime()
+        .."\nNET CASH   $"..compact(money-S.baseMoney).."        CAUGHT   "..S.catches
+        .."\nRANGE   "..compact(points).."  (+"..compact(points-S.basePoints)..")"
+        .."\nSHOTS   "..S.shots.."      REFUSED   "..S.refusals.."      CYCLES   "..S.cycles
+    sideStats.Text="SESSION   "..uptime().."\nFPS   "..S.fps.."       PING   "..S.ping.." ms"
+        .."\n\nMONEY   $"..compact(money).."\nCATCHES / MIN   "..string.format("%.1f",S.catches/minutes)
+        .."\n\n"..(S.paused and "PAUSED" or S.phase:upper())
+    footer.Text=(S.paused and "Paused" or S.message).."   |   RightControl: menu   F6: stop"
+    local ratio=0
+    if Config.cycle then
+        if S.cycleStage=="Train" then
+            local elapsed=S.trainAt and os.clock()-S.trainAt or 0
+            ratio=elapsed/Config.trainSeconds
+            cycleText.Text="TRAINING   "..math.floor(elapsed).." / "..Config.trainSeconds.." s"
+        else
+            local n=S.catches-S.huntBase
+            ratio=n/Config.cycleCatches
+            cycleText.Text="HUNTING   "..n.." / "..Config.cycleCatches.." confirmed catches"
+        end
+    else cycleText.Text="Cycle disabled   |   "..S.message end
+    S.cycleProgress=math.clamp(ratio,0,1)
+    local level=P:GetAttribute(Training.LevelAttribute) or 0
+    local nextLevel=Training.after(level)
+    upgradeText.Text="Level "..level.." / "..Training.top()
+        ..(nextLevel and ("\nNext: "..nextLevel.Name.."  |  $"..compact(nextLevel.Price)
+            .."  |  +"..compact(nextLevel.Points).." range per tick") or "\nMaximum level reached")
+        .."\nReserve: $"..compact(Config.reserve)
+    local names={}
+    for row in tostring(P:GetAttribute("EquippedPets") or ""):gmatch("[^,]+") do
+        local animal=row:match("^[^|]*|([^|]+)")
+        if animal then table.insert(names,animal) end
+    end
+    animalText.Text="EQUIPPED   "..(#names>0 and table.concat(names,", ") or "None")
+        .."\n\nPASSIVE INCOME   $"..compact(P:GetAttribute("PetIncome") or 0)
+        .."\nBEST CATCH   "..compact(P:GetAttribute("BestCatch") or 0)
+        .."\nPROFILE   "..storageStatus
+    if S.logDirty then
+        local rows={}
+        for i=1,math.min(14,#S.log) do
+            local e=S.log[i];table.insert(rows,e.time.."  ["..e.kind.."] "..e.text)
+        end
+        logText.Text=table.concat(rows,"\n\n");S.logDirty=false
+    end
+end
+S.marker=make("Highlight",{Name="SFAFlowTarget",FillTransparency=0.9,
+    OutlineColor=C.accent,DepthMode=Enum.HighlightDepthMode.Occluded,Enabled=false},gui)
+function S.destroy()
+    if not S.alive then return end
+    stop("Unloaded");save();S.alive=false
+    Run:UnbindFromRenderStep(renderName)
+    for _,c in ipairs(S.connections) do c:Disconnect() end
+    if not window.Destroyed then window:Destroy()end
+    gui:Destroy()
+    if Env.SFA_FLOW_V2==S then Env.SFA_FLOW_V2=nil end
+end
+connect(Input.InputBegan,function(input,processed)
+    if input.KeyCode==Enum.KeyCode.F6 then stop();log("Emergency stop");return end
+    if input.KeyCode==Enum.KeyCode.End then S.destroy();return end
+    if processed or Input:GetFocusedTextBox() then return end
+    -- WindUI handles RightControl through SetToggleKey.
+end)
+connect(P.CharacterRemoving,function()
+    cancelNavigation();S.target=nil;S.trainAt=nil;S.readyAt=os.clock()+5
+    status("Respawn","Waiting for character")
+end)
+connect(P:GetAttributeChangedSignal("Caught"),function()
+    local value=P:GetAttribute("Caught") or 0
+    local delta=math.max(0,value-S.lastCaught)
+    S.lastCaught=value
+    if delta>0 then S.catches=S.catches+delta;S.equipPending=true;log("Confirmed catch +"..delta) end
+end)
+local remotes=RS:FindFirstChild("Remotes")
+local refused=remotes and remotes:FindFirstChild("HerdRefused")
+if refused and refused:IsA("RemoteEvent") then
+    connect(refused.OnClientEvent,function(id,reason)
+        if Config.quickLoop and S.quickPending and S.quickPending.id==id then
+            S.quickPending.resolved=true;S.quickPending.refused=true
+        end
+        S.refusals=S.refusals+1
+        if id~=nil then S.attempts[id]=os.clock()+8 end
+        S.backoffUntil=os.clock()+math.min(3,0.5+S.refusals*0.1)
+        log("Shot refused: "..tostring(reason),"warning")
+        S.target=nil
+    end)
+end
+local killed=remotes and remotes:FindFirstChild("HerdKill")
+if killed and killed:IsA("RemoteEvent")then
+    connect(killed.OnClientEvent,function(id,userId,animal,scale,mutation,mystery,sellPrice,faces,snipe,seen,chance)
+        if userId==P.UserId then
+            local ok,err=pcall(showCatch,animal,scale,mutation,seen,chance,false)
+            if not ok then log("Capture popup: "..tostring(err),"warning")end
+        end
+        if userId==P.UserId and S.quickPending and S.quickPending.id==id then
+            S.quickPending.resolved=true
+        end
+    end)
+end
+local gunResult=remotes and remotes:FindFirstChild("GunShopResult")
+if gunResult and gunResult:IsA("RemoteEvent")then
+    connect(gunResult.OnClientEvent,function(result)
+        if Config.autoGun and S.gunPending and type(result)=="table"and result.Ok==false then
+            log("Gunshop refused: "..tostring(result.Text or "request refused"),"warning")
+            S.gunPending=nil;S.gunBackoffUntil=os.clock()+15
+            S.gunMessage="Refused: "..tostring(result.Text or "remote request rejected"):sub(1,140)
+            gunRelease()
+        end
+    end)
+end
+
+local function penView()
+    local plot=Farm.plotOf(P.UserId)
+    if not plot then return nil end
+    local level=tonumber(plot:GetAttribute("Level"))or tonumber(P:GetAttribute("FarmLevel"))or 1
+    local maximum=tonumber(plot:GetAttribute("MaxLevel"))or level
+    return {level=level,capacity=Eggs.penHolds(level),price=level<maximum and Farm.Prices[level+1]or nil}
+end
+local function penPlan()
+    local now=os.clock()
+    local view=penView()
+    if not view then S.penMessage="Waiting for your pen";return end
+    if S.penPending then
+        if view.level>S.penPending.level then
+            log("Pen upgrade confirmed: level "..view.level.." / "..view.capacity.." animals")
+            S.penPending=nil;S.penRetryAt=now+0.8
+        elseif now-S.penPending.at<8 then
+            S.penMessage="Waiting for pen upgrade confirmation";return
+        else
+            S.penPending=nil;S.penRetryAt=now+15
+            S.penMessage="No pen confirmation; retry delayed";return
+        end
+    end
+    if not view.price then S.penMessage="Maximum pen capacity: "..view.capacity;return end
+    S.penMessage="Level "..view.level.." / "..view.capacity.." animals / next $"..compact(view.price)
+    if now<(S.penRetryAt or 0)or busy()then return end
+    local money=tonumber(P:GetAttribute("Money"))or 0
+    if money-view.price<Config.penReserve then return end
+    local remote=remotes and remotes:FindFirstChild("FarmUpgrade")
+    if not remote or not remote:IsA("RemoteEvent")then S.penMessage="Pen upgrade command unavailable";return end
+    S.penPending={level=view.level,at=now}
+    remote:FireServer()
+    log("Pen upgrade requested: level "..(view.level+1).." / $"..compact(view.price))
+end
+local function backgroundActions()
+    if Config.autoPen then penPlan()end
+    if (Config.autoBoost or Config.autoBounty and Config.bountyBoost)and P:GetAttribute("AfkTraining")then
+        local screen=Root:FindFirstChild("AfkStation")
+        if screen and screen.Enabled then
+            for _,b in ipairs(screen:GetDescendants()) do
+                if b:IsA("GuiButton") and b.Name=="Button" and b.Parent.Name=="Tap"
+                    and not S.taps[b] and shown(b) and b.AbsoluteSize.X>8 then
+                    S.taps[b]=true
+                    if click(b) then S.bonus=S.bonus+1;log("Training bonus clicked") end
+                end
+            end
+        end
+    end
+    if Config.equipBest and S.equipPending and os.clock()-S.lastEquip>3 and not busy() then
+        if click(path(Root,{"SideMenus","Pets","Panel","Container","Content","Action"})) then
+            S.equipPending=false;S.lastEquip=os.clock();log("Equip Best requested")
+        end
+    end
+    if Config.upgrade and os.clock()-S.lastUpgrade>4 and not busy() then
+        local level=P:GetAttribute(Training.LevelAttribute) or 0
+        local nextLevel=Training.after(level)
+        local cash=P:GetAttribute("Money") or 0
+        local remote=remotes and remotes:FindFirstChild("AfkUpgrade")
+        if nextLevel and cash>=nextLevel.Price+Config.reserve and remote and remote:IsA("RemoteEvent") then
+            S.lastUpgrade=os.clock()
+            remote:FireServer()
+            log("Station upgrade requested: "..nextLevel.Name.." ($"..compact(nextLevel.Price)..")")
+        end
+    end
+end
+local function tickEngine()
+    if S.paused then S.quickFarmAt=nil;status("Paused","Automation paused");S.target=nil;return end
+    local h=character()
+    if not h or os.clock()<S.readyAt then S.quickFarmAt=nil;status("Waiting","Waiting for your character");return end
+    if GuiService.MenuIsOpen or Input:GetFocusedTextBox() then S.quickFarmAt=nil;S.target=nil;return end
+    if World.active() then
+        S.quickFarmAt=nil;S.target=nil
+        if S.nav.running then cancelNavigation() end
+        status("Event","World event active: waiting");return
+    end
+    if Config.autoGun and gunPlan()then return end
+    if Config.quickLoop then
+        local now=os.clock()
+        if S.quickPhase=="Pending"then
+            S.target=nil
+            local pending=S.quickPending
+            if pending and not pending.resolved and now-pending.at<1.5 then
+                status("Shot","Waiting for the server response");return
+            end
+            S.quickPhase="Farm";S.quickPending=nil
+            S.quickFarmAt=nil;S.quickFarmElapsed=0;S.trainAt=nil
+            cancelNavigation()
+        end
+        if S.quickPhase=="Farm"then
+            S.target=nil
+            if busy()then S.quickFarmAt=nil;status("Animation","Waiting before returning to farm");return end
+            local training=ensureTraining()
+            if training then
+                if S.quickFarmAt then S.quickFarmElapsed=S.quickFarmElapsed+math.min(now-S.quickFarmAt,1)end
+                S.quickFarmAt=now
+                status("Farm",string.format("Next snipe in %.1f s",math.max(0,Config.farmSeconds-S.quickFarmElapsed)))
+                if S.quickFarmElapsed>=Config.farmSeconds then
+                    S.quickPhase="Hunt";S.quickFarmAt=nil;S.trainAt=nil
+                    S.cycles=S.cycles+1;cancelNavigation()
+                end
+            else S.quickFarmAt=nil end
+            backgroundActions()
+            return
+        end
+    end
+    if Config.autoBounty and bountyPlan()then return end
+    backgroundActions()
+    if wantsTrain() then
+        S.target=nil
+        if ensureTraining() then
+            status("Training",Config.autoBounty and "Bounty: training until the server confirms the quest"or "Training at your own station")
+            if Config.cycle and os.clock()-S.trainAt>=Config.trainSeconds then
+                S.cycleStage="Hunt";S.huntBase=S.catches;S.target=nil
+                log("Training complete; hunting phase started")
+            end
+        end
+    elseif wantsHunt() then
+        if busy() then S.target=nil;status("Animation","Waiting for the game's animation");return end
+        if Config.cycle and S.catches-S.huntBase>=Config.cycleCatches then
+            S.cycles=S.cycles+1;S.cycleStage="Train";S.trainAt=nil;S.target=nil
+            log("Cycle "..S.cycles.." complete");return
+        end
+        if ensureHunting() then
+            chooseTarget()
+            status("Hunting",S.target and ("Target: "..S.target.Name.."  |  "..(S.available or 0).." eligible")
+                or "Waiting for eligible animals at your current range")
+        end
+    else
+        S.target=nil
+        status("Idle","Choose a feature to begin")
+    end
+end
+local scanElapsed,statElapsed,fpsElapsed=0,0,0
+connect(Run.Heartbeat,function(dt)
+    if not S.alive then return end
+    scanElapsed=scanElapsed+dt;statElapsed=statElapsed+dt;fpsElapsed=fpsElapsed+dt
+    if fpsElapsed>=1 then
+        S.fps=math.floor(S.frames/fpsElapsed+0.5);S.frames=0;fpsElapsed=0
+        pcall(function()S.ping=math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()+0.5)end)
+    end
+    if scanElapsed>=Config.scanInterval then
+        scanElapsed=0
+        local ok,e=pcall(tickEngine)
+        if not ok then fail(e) end
+    end
+    if statElapsed>=0.5 then
+        statElapsed=0
+        local ok,e=pcall(refreshStats)
+        if not ok then log(e,"warning") end
+    end
+end)
+Run:BindToRenderStep(renderName,Enum.RenderPriority.Camera.Value+3,function()
+    S.frames=S.frames+1
+    S.marker.Enabled=Config.highlight and S.target~=nil and not S.paused
+    S.marker.Adornee=S.target
+    if not S.alive or S.paused or not wantsHunt() or busy() or not (Config.instantSnipe and onShootingLine() or Scope.isActive()) then return end
+    local target=S.target
+    if not target or not target.Parent then return end
+    local camera=workspace.CurrentCamera
+    if not camera then return end
+    local ok,e=pcall(function()
+        local box=target:GetBoundingBox()
+        local point=box.Position
+        if Config.rangeFilter and not Reach.canShoot(P,point.Z) then return end
+        if (point-camera.CFrame.Position).Magnitude<0.01 then return end
+        if not (Config.silentSnipe and Config.instantSnipe)then
+            camera.CFrame=CFrame.lookAt(camera.CFrame.Position,point)
+        end
+        if S.silentScope and (not onShootingLine() or os.clock()-(S.silentArriveAt or 0)<0.25)then return end
+        local gap=math.max(Config.shotGap,(Herd.ShotCooldown or 0.3)+0.1)
+        if os.clock()-S.lastShot<gap or os.clock()<(S.backoffUntil or 0) then return end
+        local id=target:GetAttribute("HerdId")
+        if id==nil then return end
+        local sent=false
+        if Config.instantSnipe then
+            local shot=remotes and remotes:FindFirstChild("HerdShoot")
+            if shot and shot:IsA("RemoteEvent")then
+                -- No native Fire GUI click: no pending cinematic clone is created.
+                -- Server still validates the line, cooldown, range and capture.
+                shot:FireServer(id,LuckySnipe.isOn())
+                sent=true
+                if Scope.isActive()then Scope.exit()end
+                S.silentScope=nil;S.silentArriveAt=nil
+            end
+        else
+            sent=click(path(Root,{"Hunt","Fire"}))
+        end
+        if sent then
+            S.lastShot=os.clock();S.attempts[id]=S.lastShot+5
+            S.shots=S.shots+1;S.target=nil
+            if Config.quickLoop then
+                S.quickPhase="Pending";S.quickPending={id=id,at=S.lastShot,resolved=false}
+            end
+        end
+    end)
+    if not ok then fail(e) end
+end)
+refreshUI();window:SelectTab(2);refreshStats()
+return {loaded=true,version="5.7",featuresEnabled=false,interface="WindUI",bounty=true,gunshop=true,remoteOnly=false,instantSnipe=true,teleport=true}
